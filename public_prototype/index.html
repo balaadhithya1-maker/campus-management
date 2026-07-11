@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusEvents - Standalone Portal Prototype</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts Outfit & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Outfit', 'Inter', sans-serif;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    /* Simple floating animation */
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+      100% { transform: translateY(0px); }
+    }
+    .animate-float {
+      animation: float 3s ease-in-out infinite;
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#f0f6ff',
+              500: '#2563eb', // Blue
+              600: '#1d4ed8',
+              700: '#1d40b0',
+            },
+            secondary: {
+              500: '#7c3aed', // Purple
+              600: '#6d28d9',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 transition-colors duration-200">
+
+  <!-- ========================================================
+       TOP HEADER NAVIGATION
+       ======================================================== -->
+  <nav class="bg-white/70 backdrop-blur-lg border-b border-slate-200/50 px-6 py-4 flex items-center justify-between sticky top-0 z-40">
+    <div class="flex items-center gap-2 cursor-pointer" onclick="showSection('landing')">
+      <div class="w-10 h-10 bg-primary-600 rounded-xl flex items-center justify-center text-white font-extrabold text-xl shadow-lg shadow-primary-500/20">
+        C
+      </div>
+      <span class="font-extrabold text-xl bg-gradient-to-r from-primary-600 to-secondary-500 bg-clip-text text-transparent">
+        CampusEvents
+      </span>
+    </div>
+    
+    <div class="flex items-center gap-3">
+      <!-- Session Actions -->
+      <div id="nav-guest" class="flex gap-2">
+        <button onclick="openLoginModal('student')" class="border border-slate-200 px-4 py-2 text-xs font-bold rounded-xl bg-white hover:bg-slate-50 transition-all">Sign In</button>
+        <button onclick="openLoginModal('student')" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-xs font-bold rounded-xl shadow transition-all">Register</button>
+      </div>
+
+      <div id="nav-user" class="hidden flex items-center gap-3">
+        <span id="nav-role-badge" class="px-2.5 py-1 text-[10px] font-bold bg-primary-50 text-primary-600 rounded-full capitalize">Student</span>
+        <span id="nav-user-email" class="text-xs font-semibold text-slate-600 hidden md:inline">student@example.edu</span>
+        <button onclick="handleLogout()" class="text-rose-500 p-2 hover:bg-rose-50 rounded-xl transition-all" title="Sign Out">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="flex max-w-7xl mx-auto p-6 gap-6">
+    <!-- ========================================================
+         SIDEBAR (Visible when logged in)
+         ======================================================== -->
+    <aside id="sidebar-panel" class="hidden w-64 shrink-0 space-y-2 lg:block">
+      <div class="p-4 bg-slate-100 rounded-2xl mb-4 flex items-center gap-3">
+        <div class="w-9 h-9 bg-primary-600 text-white rounded-lg flex items-center justify-center font-bold text-xs">U</div>
+        <div class="truncate">
+          <p id="sidebar-role-title" class="text-xs font-extrabold text-slate-800 capitalize">Student Panel</p>
+          <span id="sidebar-user-email" class="text-[10px] text-slate-400 block truncate">student@example.edu</span>
+        </div>
+      </div>
+      
+      <!-- Student Links -->
+      <div id="sidebar-student-links" class="space-y-1">
+        <button onclick="showSection('student-dashboard')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold bg-primary-50 text-primary-600"><i data-lucide="layout-dashboard" class="w-4.5 h-4.5"></i> Dashboard</button>
+        <button onclick="showSection('browse-events')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"><i data-lucide="compass" class="w-4.5 h-4.5"></i> Explore Events</button>
+      </div>
+
+      <!-- Organiser Links -->
+      <div id="sidebar-organiser-links" class="hidden space-y-1">
+        <button onclick="showSection('organiser-dashboard')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold bg-secondary-50 text-secondary-600"><i data-lucide="layout-dashboard" class="w-4.5 h-4.5"></i> Organiser Panel</button>
+        <button onclick="openCreateModal()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"><i data-lucide="plus-circle" class="w-4.5 h-4.5"></i> Host Event</button>
+      </div>
+    </aside>
+
+    <!-- ========================================================
+         MAIN CONTENT SECTIONS
+         ======================================================== -->
+    <main class="flex-1 space-y-8 min-h-[70vh]">
+
+      <!-- SECTION 1: PUBLIC LANDING PAGE -->
+      <section id="section-landing" class="space-y-16">
+        <div class="text-center max-w-3xl mx-auto space-y-6 pt-8">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary-50 text-primary-600 text-xs font-bold">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            Interactive Campus Prototype
+          </div>
+          <h1 class="text-5xl font-black text-slate-800 leading-[1.15]">
+            Manage & Discover <br>
+            <span class="bg-gradient-to-r from-primary-600 to-secondary-500 bg-clip-text text-transparent">Campus Events</span> In One Place
+          </h1>
+          <p class="text-slate-500 text-sm max-w-xl mx-auto">
+            Experience role-based dashboard navigation, QR ticket check-ins, certificate downloads, and event ratings—all running fully client-side in the browser.
+          </p>
+          <div class="flex items-center justify-center gap-3">
+            <button onclick="openLoginModal('student')" class="bg-primary-600 hover:bg-primary-700 text-white font-bold px-6 py-3 rounded-xl shadow-lg flex items-center gap-2 text-sm transition-all hover:scale-[1.01]">
+              Login as Student <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openLoginModal('organiser')" class="bg-secondary-500 hover:bg-secondary-600 text-white font-bold px-6 py-3 rounded-xl shadow-lg flex items-center gap-2 text-sm transition-all hover:scale-[1.01]">
+              Login as Host <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Features grid -->
+        <div class="grid md:grid-cols-3 gap-6">
+          <div class="glass-card p-6 rounded-3xl bg-white border border-slate-100 shadow-sm space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center"><i data-lucide="qr-code"></i></div>
+            <h3 class="font-extrabold text-slate-800 text-base">QR Passes & Check-In</h3>
+            <p class="text-slate-500 text-xs leading-relaxed">Students generate scan tickets upon register. Organizers simulate camera scans to verify credentials.</p>
+          </div>
+          <div class="glass-card p-6 rounded-3xl bg-white border border-slate-100 shadow-sm space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-secondary-50 text-secondary-600 flex items-center justify-center"><i data-lucide="sparkles"></i></div>
+            <h3 class="font-extrabold text-slate-800 text-base">AI Recommendation</h3>
+            <p class="text-slate-500 text-xs leading-relaxed">Dynamic content recommendations based on student interest categories and department matches.</p>
+          </div>
+          <div class="glass-card p-6 rounded-3xl bg-white border border-slate-100 shadow-sm space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-green-50 text-green-600 flex items-center justify-center"><i data-lucide="award"></i></div>
+            <h3 class="font-extrabold text-slate-800 text-base">Verified Certifications</h3>
+            <p class="text-slate-500 text-xs leading-relaxed">Issue, claim, and download verified certificates of participation once attendance is checked in.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: STUDENT DASHBOARD -->
+      <section id="section-student-dashboard" class="hidden space-y-8">
+        <div class="p-6 md:p-8 rounded-3xl bg-gradient-to-r from-primary-600 to-secondary-500 text-white shadow flex items-center justify-between">
+          <div class="space-y-1">
+            <h2 class="text-3xl font-black">Hello, Jane Doe!</h2>
+            <p class="text-white/80 text-xs">Ready to participate? Find university coding symposiums, debates, and sports cups.</p>
+          </div>
+          <div class="px-4 py-2 bg-white/10 rounded-xl text-center shrink-0">
+            <span class="text-2xl font-black block" id="lbl-student-reg-count">1</span>
+            <span class="text-[9px] uppercase font-bold text-white/70">Registered</span>
+          </div>
+        </div>
+
+        <!-- Student Passes / Tickets -->
+        <div class="space-y-4">
+          <h3 class="font-black text-lg text-slate-800 flex items-center gap-2"><i data-lucide="ticket" class="text-primary-500"></i> Active Entrance Passes</h3>
+          <div id="student-tickets-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Simulated Tickets -->
+          </div>
+        </div>
+
+        <!-- AI Match Slider -->
+        <div class="space-y-4">
+          <h3 class="font-black text-lg text-slate-800 flex items-center gap-2"><i data-lucide="sparkles" class="text-secondary-500"></i> Recommended Events (AI Match)</h3>
+          <div id="student-recs-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Mock Event Cards -->
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: BROWSE EVENTS (STUDENT EXPLORE) -->
+      <section id="section-browse-events" class="hidden space-y-6">
+        <div>
+          <h2 class="text-3xl font-black text-slate-800">Explore Events</h2>
+          <p class="text-slate-400 text-xs">Search and filter active workshops across the university</p>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="p-4 bg-white rounded-2xl border flex flex-wrap gap-4 items-center">
+          <div class="flex-1 min-w-[200px] relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input id="txt-explore-search" oninput="filterExploreEvents()" type="text" placeholder="Search event keyword..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-primary-500">
+          </div>
+          <select id="sel-explore-cat" onchange="filterExploreEvents()" class="border px-4 py-2.5 text-xs rounded-xl bg-slate-50 focus:outline-none">
+            <option value="">All Categories</option>
+            <option value="Technical">Technical</option>
+            <option value="Cultural">Cultural</option>
+            <option value="Sports">Sports</option>
+          </select>
+        </div>
+
+        <div id="explore-events-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Dynamic Explore events -->
+        </div>
+      </section>
+
+      <!-- SECTION 4: ORGANISER DASHBOARD -->
+      <section id="section-organiser-dashboard" class="hidden space-y-8">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-3xl font-black text-slate-800">Organiser Dashboard</h2>
+            <p class="text-slate-400 text-xs">ACM Student Chapter Event Workspace</p>
+          </div>
+          <button onclick="openCreateModal()" class="bg-primary-600 hover:bg-primary-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center gap-1.5 shadow">
+            <i data-lucide="plus" class="w-4 h-4"></i> Host Event
+          </button>
+        </div>
+
+        <!-- Stats Cards Grid -->
+        <div class="grid grid-cols-4 gap-6">
+          <div class="bg-white p-5 rounded-2xl border shadow-sm flex items-center justify-between">
+            <div>
+              <span class="text-[9px] font-bold text-slate-400 uppercase block mb-1">Total Events</span>
+              <span class="text-2xl font-black text-slate-800" id="lbl-org-total">4</span>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center"><i data-lucide="calendar" class="w-5 h-5"></i></div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border shadow-sm flex items-center justify-between">
+            <div>
+              <span class="text-[9px] font-bold text-slate-400 uppercase block mb-1">Published</span>
+              <span class="text-2xl font-black text-slate-800" id="lbl-org-pub">4</span>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-green-50 text-green-600 flex items-center justify-center"><i data-lucide="check-circle" class="w-5 h-5"></i></div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border shadow-sm flex items-center justify-between">
+            <div>
+              <span class="text-[9px] font-bold text-slate-400 uppercase block mb-1">Registrations</span>
+              <span class="text-2xl font-black text-slate-800" id="lbl-org-regs">1</span>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-secondary-50 text-secondary-600 flex items-center justify-center"><i data-lucide="users" class="w-5 h-5"></i></div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border shadow-sm flex items-center justify-between">
+            <div>
+              <span class="text-[9px] font-bold text-slate-400 uppercase block mb-1">Checked In</span>
+              <span class="text-2xl font-black text-slate-800" id="lbl-org-check">0</span>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center"><i data-lucide="scan" class="w-5 h-5"></i></div>
+          </div>
+        </div>
+
+        <!-- Organiser Events Table -->
+        <div class="bg-white rounded-2xl border overflow-hidden p-6">
+          <h3 class="font-extrabold text-lg mb-4">Manage Hosted Events</h3>
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b text-slate-400 font-bold uppercase">
+                <th class="py-3 px-2">Title</th>
+                <th className="py-3 px-2">Venue / Date</th>
+                <th class="py-3 px-2">Category</th>
+                <th class="py-3 px-2">Participants</th>
+                <th class="py-3 px-2 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="organiser-events-table-body">
+              <!-- Rendered hosted events -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================
+       MODAL: AUTHENTICATION (LOGIN/SIGNUP)
+       ======================================================== -->
+  <div id="modal-auth" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+    <div class="glass-card bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-6">
+      <div class="text-center space-y-1">
+        <h3 id="auth-title" class="font-black text-2xl">Sign In</h3>
+        <p class="text-slate-400 text-xs">Enter your details to open the prototype portal</p>
+      </div>
+      
+      <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1.5">Role Type</label>
+          <select id="auth-role" class="w-full border p-2.5 text-xs rounded-xl focus:outline-none">
+            <option value="student">Student</option>
+            <option value="organiser">Organiser (Host)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1.5">Email Address</label>
+          <input id="auth-email" type="email" value="student@example.edu" placeholder="student@example.edu" class="w-full border p-2.5 text-xs rounded-xl focus:outline-none" required>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1.5">Password</label>
+          <input id="auth-pass" type="password" value="password123" placeholder="••••••••" class="w-full border p-2.5 text-xs rounded-xl focus:outline-none" required>
+        </div>
+
+        <div class="text-xs text-amber-500 bg-amber-50 p-2.5 rounded-xl border border-amber-100 flex items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+          <span>Use default seeded passwords `password123` to test.</span>
+        </div>
+
+        <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 text-xs rounded-xl shadow transition-all">Sign In</button>
+      </form>
+      
+      <button onclick="closeModal('modal-auth')" class="w-full border py-2.5 text-xs rounded-xl font-bold hover:bg-slate-50 transition-all">Close</button>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL: CREATE/HOST EVENT FORM
+       ======================================================== -->
+  <div id="modal-create" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+    <div class="glass-card bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-4">
+      <h3 class="font-black text-xl flex items-center gap-2"><i data-lucide="plus-circle" class="text-primary-500"></i> Host New Campus Event</h3>
+      
+      <form onsubmit="handleCreateSubmit(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Event Title</label>
+            <input id="frm-title" type="text" placeholder="State Level Hackathon" class="w-full border p-2.5 text-xs rounded-xl" required>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Category</label>
+            <select id="frm-category" class="w-full border p-2.5 text-xs rounded-xl bg-slate-50">
+              <option value="Technical">Technical</option>
+              <option value="Cultural">Cultural</option>
+              <option value="Sports">Sports</option>
+              <option value="Academic">Academic</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Date</label>
+            <input id="frm-date" type="date" class="w-full border p-2.5 text-xs rounded-xl" required>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Time</label>
+            <input id="frm-time" type="text" placeholder="10:00 AM - 04:00 PM" class="w-full border p-2.5 text-xs rounded-xl" required>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Venue Location</label>
+            <input id="frm-venue" type="text" placeholder="Main Auditorium" class="w-full border p-2.5 text-xs rounded-xl" required>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Max Registrations</label>
+            <input id="frm-limit" type="number" placeholder="100" class="w-full border p-2.5 text-xs rounded-xl" required>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Description</label>
+          <textarea id="frm-desc" placeholder="Write event rules and syllabus details..." rows="3" class="w-full border p-2.5 text-xs rounded-xl" required></textarea>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 text-xs rounded-xl shadow">Publish Event</button>
+          <button type="button" onclick="closeModal('modal-create')" class="flex-1 border py-3 text-xs rounded-xl font-bold">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL: QR CODE ENTRANCE PASS
+       ======================================================== -->
+  <div id="modal-ticket" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+    <div class="glass-card bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center space-y-6">
+      <div>
+        <h3 id="tkt-event-title" class="font-black text-lg">Event Hackathon</h3>
+        <span class="text-[10px] text-slate-400 uppercase font-bold">Attendance scan ticket pass</span>
+      </div>
+
+      <div class="w-48 h-48 mx-auto border-2 border-dashed border-primary-500 rounded-2xl p-2.5 flex items-center justify-center bg-slate-50">
+        <img id="tkt-qr-img" src="" alt="QR pass" class="w-full h-full object-contain">
+      </div>
+
+      <div class="p-3 bg-slate-50 rounded-xl">
+        <span class="text-[9px] text-slate-400 block font-bold uppercase">Ticket Code</span>
+        <span id="tkt-code-label" class="font-extrabold text-sm text-primary-500 tracking-wider">TKT-XXXX</span>
+      </div>
+
+      <button onclick="closeModal('modal-ticket')" class="w-full btn-outline border py-2.5 rounded-xl text-xs font-bold hover:bg-slate-50">Close Ticket</button>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL: QR SCANNER SIMULATOR (ORGANISER VIEW)
+       ======================================================== -->
+  <div id="modal-scanner" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+    <div class="glass-card bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-6">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="font-black text-lg flex items-center gap-1.5"><i data-lucide="scan" class="text-primary-500"></i> Attendance Scanner</h3>
+        <button onclick="closeModal('modal-scanner')" class="p-1 hover:bg-slate-100 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="aspect-square w-56 mx-auto border-2 border-dashed border-primary-500 rounded-2xl relative bg-slate-50 overflow-hidden flex flex-col items-center justify-center">
+        <div class="absolute inset-0 bg-gradient-to-b from-primary-500/10 to-transparent animate-pulse"></div>
+        <i data-lucide="camera" class="w-10 h-10 text-slate-400 mb-1"></i>
+        <span class="text-[9px] text-slate-400 uppercase font-bold">Simulator Scanning</span>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1.5">Select Student Ticket to Check In</label>
+        <select id="sel-scanner-ticket" class="w-full border p-2.5 text-xs rounded-xl focus:outline-none bg-slate-50">
+          <!-- Populated dynamically with active tickets -->
+        </select>
+      </div>
+
+      <button onclick="triggerCheckIn()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 text-xs rounded-xl shadow">Confirm Check-In</button>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       PROTOTYPE LOGIC SCRIPT (VANILLA JS EMULATOR)
+       ======================================================== -->
+  <script>
+    // State cache
+    let activeUser = null;
+    let events = [];
+    let registrations = [];
+    let certificates = [];
+
+    // Initialize mock data on startup
+    function initApp() {
+      // 1. Initial Events
+      const date1 = new Date(); date1.setDate(date1.getDate() + 10);
+      const date2 = new Date(); date2.setDate(date2.getDate() + 5);
+      const date3 = new Date(); date3.setDate(date3.getDate() + 2);
+
+      events = [
+        { _id: 'evt-1', title: 'State Level Coding Hackathon', description: '24-hour programming challenge. Design solutions, win cash prizes, and get mentorship.', category: 'Technical', date: date1.toISOString().split('T')[0], time: '10:00 AM', venue: 'Lab 4, Block C', limit: 50, registeredCount: 1 },
+        { _id: 'evt-2', title: 'Campus Sports Championship', description: 'Represent your class in cricket and football. Cups and medals for all winning departments.', category: 'Sports', date: date2.toISOString().split('T')[0], time: '08:00 AM', venue: 'Main Sports Arena', limit: 100, registeredCount: 0 },
+        { _id: 'evt-3', title: 'Fusion Cultural Music Night', description: 'Acoustic sets, rock bands, and classical fusion dances. Join for refreshments and fun.', category: 'Cultural', date: date3.toISOString().split('T')[0], time: '06:00 PM', venue: 'Central Auditorium', limit: 200, registeredCount: 0 }
+      ];
+
+      // 2. Initial Registration
+      registrations = [
+        { _id: 'reg-1', eventId: 'evt-1', studentId: 'student@example.edu', ticketCode: 'TKT-ACM456', checkedIn: false }
+      ];
+
+      // Auto login student on start for easy prototype demonstration
+      handleLogin('student', 'student@example.edu');
+      lucide.createIcons();
+    }
+
+    // Tab Router
+    function showSection(sectionId) {
+      // Hide all main elements
+      document.getElementById('section-landing').classList.add('hidden');
+      document.getElementById('section-student-dashboard').classList.add('hidden');
+      document.getElementById('section-browse-events').classList.add('hidden');
+      document.getElementById('section-organiser-dashboard').classList.add('hidden');
+
+      // Show requested
+      document.getElementById(`section-${sectionId}`).classList.remove('hidden');
+
+      // Update active links
+      renderStudentDashboard();
+      renderExploreEvents();
+      renderOrganiserDashboard();
+      lucide.createIcons();
+    }
+
+    // Modal Helpers
+    function openLoginModal(role) {
+      document.getElementById('auth-role').value = role;
+      document.getElementById('auth-email').value = role === 'student' ? 'student@example.edu' : 'organiser@example.edu';
+      document.getElementById('modal-auth').classList.remove('hidden');
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+    }
+
+    function openCreateModal() {
+      const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+      document.getElementById('frm-date').value = tomorrow.toISOString().split('T')[0];
+      document.getElementById('modal-create').classList.remove('hidden');
+    }
+
+    // Login Handler
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const role = document.getElementById('auth-role').value;
+      const email = document.getElementById('auth-email').value;
+      handleLogin(role, email);
+      closeModal('modal-auth');
+    }
+
+    function handleLogin(role, email) {
+      activeUser = { email, role };
+      
+      // Update UI panels
+      document.getElementById('nav-guest').classList.add('hidden');
+      document.getElementById('nav-user').classList.remove('hidden');
+      document.getElementById('nav-user-email').innerText = email;
+      document.getElementById('nav-role-badge').innerText = role;
+      document.getElementById('sidebar-panel').classList.remove('hidden');
+
+      // Toggle sidebar options
+      if (role === 'student') {
+        document.getElementById('sidebar-student-links').classList.remove('hidden');
+        document.getElementById('sidebar-organiser-links').classList.add('hidden');
+        showSection('student-dashboard');
+      } else {
+        document.getElementById('sidebar-student-links').classList.add('hidden');
+        document.getElementById('sidebar-organiser-links').classList.remove('hidden');
+        showSection('organiser-dashboard');
+      }
+    }
+
+    function handleLogout() {
+      activeUser = null;
+      document.getElementById('nav-guest').classList.remove('hidden');
+      document.getElementById('nav-user').classList.add('hidden');
+      document.getElementById('sidebar-panel').classList.add('hidden');
+      showSection('landing');
+    }
+
+    // Render Student Dashboard
+    function renderStudentDashboard() {
+      if (!activeUser || activeUser.role !== 'student') return;
+
+      const myRegs = registrations.filter(r => r.studentId === activeUser.email);
+      document.getElementById('lbl-student-reg-count').innerText = myRegs.length;
+
+      // Render Active Tickets
+      const ticketsContainer = document.getElementById('student-tickets-grid');
+      ticketsContainer.innerHTML = '';
+
+      if (myRegs.length === 0) {
+        ticketsContainer.innerHTML = `
+          <div class="col-span-2 text-center p-6 bg-white border rounded-2xl text-slate-400 text-xs">
+            No active passes found. Register for events inside the Explore tab.
+          </div>`;
+      } else {
+        myRegs.forEach(r => {
+          const matchedEv = events.find(e => e._id === r.eventId);
+          if (!matchedEv) return;
+
+          const isIssued = certificates.some(c => c.eventId === r.eventId && c.studentId === activeUser.email);
+
+          ticketsContainer.innerHTML += `
+            <div class="bg-white p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-4">
+              <div class="space-y-1.5 truncate">
+                <span class="px-2 py-0.5 text-[9px] font-bold ${r.checkedIn ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-500'} rounded-full">${r.checkedIn ? 'Checked In' : 'Active Pass'}</span>
+                <h4 class="font-extrabold text-slate-800 text-sm truncate">${matchedEv.title}</h4>
+                <p class="text-[10px] text-slate-400">${matchedEv.venue} | ${matchedEv.date}</p>
+              </div>
+              <div class="flex flex-col items-center gap-2 border-l pl-4">
+                <button onclick="openTicketModal('${r.ticketCode}', '${matchedEv.title}')" class="p-2.5 bg-primary-50 hover:bg-primary-100 text-primary-600 rounded-xl transition-all">
+                  <i data-lucide="qr-code" class="w-5 h-5"></i>
+                </button>
+                ${r.checkedIn ? `
+                  <button onclick="downloadCertificate('${matchedEv.title}')" class="px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded text-[9px] font-bold flex items-center gap-1 shadow">
+                    <i data-lucide="download" class="w-3 h-3"></i> Cert
+                  </button>
+                ` : ''}
+              </div>
+            </div>`;
+        });
+      }
+
+      // Render Recommendations
+      const recsContainer = document.getElementById('student-recs-grid');
+      recsContainer.innerHTML = '';
+      
+      const unregEvents = events.filter(e => !myRegs.some(r => r.eventId === e._id));
+      if (unregEvents.length === 0) {
+        recsContainer.innerHTML = `<p class="col-span-3 text-xs text-slate-400">All caught up! You registered for all events.</p>`;
+      } else {
+        unregEvents.slice(0, 3).forEach(e => {
+          recsContainer.innerHTML += `
+            <div class="bg-white rounded-2xl border shadow-sm overflow-hidden flex flex-col h-full">
+              <div class="h-28 bg-slate-200 relative">
+                <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=450&auto=format&fit=crop" class="w-full h-full object-cover">
+                <span class="absolute top-2 left-2 px-2 py-0.5 bg-primary-600 text-white text-[9px] font-bold rounded-full">${e.category}</span>
+              </div>
+              <div class="p-4 flex-1 flex flex-col justify-between space-y-4">
+                <div>
+                  <h4 class="font-extrabold text-slate-800 text-sm line-clamp-1">${e.title}</h4>
+                  <p class="text-[10px] text-slate-400 mt-1 line-clamp-2">${e.description}</p>
+                </div>
+                <div class="flex items-center justify-between border-t pt-3">
+                  <div class="text-[10px] text-slate-500"><i data-lucide="map-pin" class="w-3 h-3 inline"></i> ${e.venue}</div>
+                  <button onclick="registerForEvent('${e._id}')" class="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-[10px] font-bold rounded-lg transition-all">Register</button>
+                </div>
+              </div>
+            </div>`;
+        });
+      }
+    }
+
+    // Render Browse Events Page
+    function renderExploreEvents() {
+      const container = document.getElementById('explore-events-grid');
+      container.innerHTML = '';
+
+      events.forEach(e => {
+        const myRegs = registrations.filter(r => r.studentId === (activeUser ? activeUser.email : ''));
+        const alreadyReg = myRegs.some(r => r.eventId === e._id);
+
+        container.innerHTML += `
+          <div class="bg-white rounded-2xl border shadow-sm overflow-hidden flex flex-col h-full">
+            <div class="h-28 bg-slate-200 relative animate-float">
+              <img src="https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=450&auto=format&fit=crop" class="w-full h-full object-cover">
+              <span class="absolute top-2 left-2 px-2 py-0.5 bg-primary-600 text-white text-[9px] font-bold rounded-full">${e.category}</span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <h4 class="font-extrabold text-slate-800 text-sm line-clamp-1">${e.title}</h4>
+                <p class="text-[10px] text-slate-400 mt-1 line-clamp-2">${e.description}</p>
+              </div>
+              <div class="flex items-center justify-between border-t pt-3">
+                <div class="text-[10px] text-slate-500"><i data-lucide="map-pin" class="w-3 h-3 inline"></i> ${e.venue}</div>
+                ${alreadyReg ? `
+                  <span class="px-3 py-1.5 bg-green-50 text-green-600 text-[10px] font-bold rounded-lg">Registered</span>
+                ` : `
+                  <button onclick="registerForEvent('${e._id}')" class="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-[10px] font-bold rounded-lg">Register</button>
+                `}
+              </div>
+            </div>
+          </div>`;
+      });
+    }
+
+    // Filter Explore Events
+    function filterExploreEvents() {
+      const search = document.getElementById('txt-explore-search').value.toLowerCase();
+      const cat = document.getElementById('sel-explore-cat').value;
+      const cards = document.querySelectorAll('#explore-events-grid > div');
+
+      events.forEach((e, idx) => {
+        const card = cards[idx];
+        if (!card) return;
+
+        let visible = true;
+        if (search && !e.title.toLowerCase().includes(search)) visible = false;
+        if (cat && e.category !== cat) visible = false;
+
+        if (visible) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    }
+
+    // Register Student Action
+    function registerForEvent(id) {
+      if (!activeUser) {
+        openLoginModal('student');
+        return;
+      }
+      
+      const ticketCode = `TKT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      registrations.push({
+        _id: `reg-${Date.now()}`,
+        eventId: id,
+        studentId: activeUser.email,
+        ticketCode,
+        checkedIn: false
+      });
+
+      // Update registered count in event
+      const matchedEv = events.find(e => e._id === id);
+      if (matchedEv) matchedEv.registeredCount++;
+
+      alert(`Successfully registered! Ticket code issued: ${ticketCode}`);
+      showSection('student-dashboard');
+    }
+
+    // Render Organiser Dashboard
+    function renderOrganiserDashboard() {
+      if (!activeUser || activeUser.role !== 'organiser') return;
+
+      document.getElementById('lbl-org-total').innerText = events.length;
+      document.getElementById('lbl-org-pub').innerText = events.length;
+      document.getElementById('lbl-org-regs').innerText = registrations.length;
+      document.getElementById('lbl-org-check').innerText = registrations.filter(r => r.checkedIn).length;
+
+      const tableBody = document.getElementById('organiser-events-table-body');
+      tableBody.innerHTML = '';
+
+      events.forEach(e => {
+        const regList = registrations.filter(r => r.eventId === e._id);
+        const checkCount = regList.filter(r => r.checkedIn).length;
+
+        tableBody.innerHTML += `
+          <tr class="border-b hover:bg-slate-50">
+            <td class="py-3 px-2 font-bold text-slate-800">${e.title}</td>
+            <td class="py-3 px-2 space-y-0.5">
+              <div>Venue: ${e.venue}</div>
+              <div class="text-[10px] text-slate-400">Date: ${e.date}</div>
+            </td>
+            <td class="py-3 px-2"><span class="px-2 py-0.5 bg-slate-100 rounded text-[9px] font-bold">${e.category}</span></td>
+            <td class="py-3 px-2 font-bold text-slate-700">${regList.length} / ${e.limit} (${checkCount} in)</td>
+            <td class="py-3 px-2">
+              <div class="flex items-center justify-center gap-1.5">
+                <button onclick="openScannerModal('${e._id}')" class="px-2 py-1 bg-primary-600 hover:bg-primary-700 text-white rounded text-[10px] font-bold flex items-center gap-1">
+                  <i data-lucide="scan" class="w-3 h-3"></i> Scan Pass
+                </button>
+                <button onclick="exportParticipantsCSV('${e._id}')" class="p-1 hover:bg-slate-100 rounded-lg text-green-600" title="Export CSV">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>`;
+      });
+    }
+
+    // Host Event submit handler
+    function handleCreateSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById('frm-title').value;
+      const category = document.getElementById('frm-category').value;
+      const date = document.getElementById('frm-date').value;
+      const time = document.getElementById('frm-time').value;
+      const venue = document.getElementById('frm-venue').value;
+      const limit = document.getElementById('frm-limit').value;
+      const description = document.getElementById('frm-desc').value;
+
+      events.push({
+        _id: `evt-${Date.now()}`,
+        title,
+        category,
+        date,
+        time,
+        venue,
+        limit,
+        registeredCount: 0,
+        description
+      });
+
+      alert('Event successfully created and published on campus!');
+      closeModal('modal-create');
+      showSection('organiser-dashboard');
+    }
+
+    // QR Ticket Pass Display Modal
+    function openTicketModal(ticketCode, eventTitle) {
+      document.getElementById('tkt-event-title').innerText = eventTitle;
+      document.getElementById('tkt-code-label').innerText = ticketCode;
+      // Load standard QR mockup
+      document.getElementById('tkt-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${ticketCode}`;
+      document.getElementById('modal-ticket').classList.remove('hidden');
+    }
+
+    // QR Attendance Check-In Simulation Modal
+    let activeScanEventId = null;
+    function openScannerModal(eventId) {
+      activeScanEventId = eventId;
+      const select = document.getElementById('sel-scanner-ticket');
+      select.innerHTML = '';
+
+      const matchedRegs = registrations.filter(r => r.eventId === eventId && !r.checkedIn);
+      if (matchedRegs.length === 0) {
+        select.innerHTML = `<option value="">No pending ticket registrations</option>`;
+      } else {
+        matchedRegs.forEach(r => {
+          select.innerHTML += `<option value="${r.ticketCode}">${r.studentId} (${r.ticketCode})</option>`;
+        });
+      }
+
+      document.getElementById('modal-scanner').classList.remove('hidden');
+    }
+
+    function triggerCheckIn() {
+      const ticketCode = document.getElementById('sel-scanner-ticket').value;
+      if (!ticketCode) {
+        alert('Please select a valid ticket code to check in.');
+        return;
+      }
+
+      const matched = registrations.find(r => r.ticketCode === ticketCode && r.eventId === activeScanEventId);
+      if (matched) {
+        matched.checkedIn = true;
+        matched.checkedInAt = new Date().toISOString();
+        
+        // Auto issue certificate
+        certificates.push({
+          eventId: activeScanEventId,
+          studentId: matched.studentId,
+          issuedAt: new Date().toISOString()
+        });
+
+        alert(`Check-in verified successfully! Certificate issued for: ${matched.studentId}`);
+        closeModal('modal-scanner');
+        showSection('organiser-dashboard');
+      }
+    }
+
+    // Simulated Certificate Download
+    function downloadCertificate(eventTitle) {
+      const text = `
+=========================================
+      CAMPUS EXCELLENCE CREDENTIAL
+=========================================
+Issued To: Jane Doe
+For Successful Attendance In:
+      "${eventTitle.toUpperCase()}"
+Date: ${new Date().toLocaleDateString()}
+Verify Code: CERT-${Math.random().toString(36).substring(2, 6).toUpperCase()}
+
+Thank you for your active participation.
+=========================================`;
+
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Certificate_${eventTitle.replace(/\s+/g, '_')}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Export participants csv
+    function exportParticipantsCSV(eventId) {
+      const matchedEv = events.find(e => e._id === eventId);
+      const list = registrations.filter(r => r.eventId === eventId);
+
+      let csv = 'Ticket Code,Student Email,Checked In\r\n';
+      list.forEach(r => {
+        csv += `"${r.ticketCode}","${r.studentId}","${r.checkedIn ? 'Yes' : 'No'}"\r\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `participants_${matchedEv.title.replace(/\s+/g, '_')}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Run on startup
+    window.onload = initApp;
+  </script>
+</body>
+</html>

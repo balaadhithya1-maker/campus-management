@@ -1,0 +1,10 @@
+{
+  "name": "campus-events-management",
+  "version": "1.0.0",
+  "description": "Root workspace runner for Campus Event Management Platform",
+  "scripts": {
+    "backend": "npm --prefix backend run dev",
+    "frontend": "npm --prefix frontend run dev",
+    "seed": "npm --prefix backend run seed"
+  }
+}
